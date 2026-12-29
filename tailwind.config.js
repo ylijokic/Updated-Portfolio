@@ -11,11 +11,11 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        darkblue: '#1F2833',
-        light: '#C5C6C7',
-        teal: '#66FCF1',
+        darkblue: '#1C292C',
+        light: '#C5D1D0',
+        teal: '#70C4BB',
         blue: '#45A29E',
-        dark: '#0B0C10',
+        dark: '#101619',
       },
     },
   },

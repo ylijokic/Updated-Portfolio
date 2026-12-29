@@ -1,38 +1,43 @@
 import { createClient, groq } from 'next-sanity';
-import { Project } from '@/types/Project';
+import { cache } from 'react';
+import type { Project, ProjectCard } from '@/types/Project';
 import config from './config/client-config';
 
-export async function getProjects(): Promise<Project[]> {
-  return createClient(config).fetch(
+const client = createClient(config);
+
+export async function getProjects(): Promise<ProjectCard[]> {
+  return client.fetch(
     groq`*[_type == "project"]{
             _id,
-            _createdAt,
             name,
             "slug": slug.current,
-            "image": image.asset->url,
             "imageTwo": imageTwo.asset->url,
-            url,
-            urlTwo,
-            showSmall,
-            content
+            "imageTwoAlt": imageTwo.alt,
+            showSmall
         }`
   );
 }
 
-export async function getProject(slug: string): Promise<Project> {
-  return createClient(config).fetch(
-    groq`*[_type == "project" && slug.current == $slug][0]{
+export const getProject = cache(
+  async (slug: string): Promise<Project | null> => {
+    return client.fetch(
+      groq`*[_type == "project" && slug.current == $slug][0]{
             _id,
             _createdAt,
             name,
             "slug": slug.current,
             "image": image.asset->url,
+            "imageAlt": image.alt,
+            "imageWidth": image.asset->metadata.dimensions.width,
+            "imageHeight": image.asset->metadata.dimensions.height,
             "imageTwo": imageTwo.asset->url,
+            "imageTwoAlt": imageTwo.alt,
             url,
             urlTwo,
             showSmall,
             content
         }`,
-    { slug }
-  );
-}
+      { slug }
+    );
+  }
+);

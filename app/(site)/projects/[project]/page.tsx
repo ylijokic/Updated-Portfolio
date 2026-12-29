@@ -1,55 +1,91 @@
 import { getProject } from '@/sanity/sanity-utils';
-import { PortableText } from '@portabletext/react';
+import { PortableText, toPlainText } from '@portabletext/react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { descriptions } from '../ProjectGrid';
 
 type Props = {
-  params: { project: string };
+  params: Promise<{ project: string }>;
 };
 
-export default async function Project({ params }: Props) {
-  const slug = params.project;
+export async function generateMetadata({ params }: Props) {
+  const { project: slug } = await params;
   const project = await getProject(slug);
+  if (!project) notFound();
+
+  return {
+    title: project.name,
+    description: descriptions[slug]?.summary,
+  };
+}
+
+export default async function Project({ params }: Props) {
+  const { project: slug } = await params;
+  const project = await getProject(slug);
+  if (!project) notFound();
+
+  const blocks =
+    project.content?.filter((block) => toPlainText(block).trim()) ?? [];
+  const firstLine = blocks.length ? toPlainText(blocks[0]) : '';
+  const hasStack = firstLine.includes('~~') || firstLine === 'C Programming';
 
   return (
-    <div className='container mx-auto py-20'>
-      <header className='flex flex-wrap items-center justify-between'>
-        <h1 className='mt-2 mb-2 border-b-2 border-blue text-3xl font-bold text-light'>
-          {project.name}
-        </h1>
-        <div className='items-center space-x-4 md:flex py-2'>
+    <article>
+      <Link
+        href='/projects'
+        className='inline-block py-2 text-sm font-medium hover:text-teal'
+      >
+        <span aria-hidden='true'>← </span>All projects
+      </Link>
+      <h1 className='mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl'>
+        {project.name}
+      </h1>
+      <div className='mt-6 flex flex-wrap gap-3 font-semibold'>
+        {project.urlTwo && (
           <Link
-            className='rounded-lg border border-light p-2 text-lg text-light transition hover:border-blue hover:shadow-md hover:shadow-teal'
-            href={project.url}
-            title='View GitHub'
+            href={project.urlTwo}
             target='_blank'
             rel='noopener noreferrer'
+            className='rounded-lg bg-teal px-4 py-3 text-dark hover:bg-white'
           >
-            GitHub Code
+            View live project
           </Link>
-          {project.urlTwo && (
-            <Link
-              className='rounded-lg border border-light p-2 text-lg text-light transition hover:border-blue hover:shadow-md hover:shadow-teal'
-              href={project.urlTwo}
-              title='View Project'
-              target='_blank'
-              rel='noopener noreferrer'
-            >
-              Deployed Project
-            </Link>
-          )}
-        </div>
-      </header>
-      <div className='mt-5 text-lg text-light'>
-        <PortableText value={project.content} />
+        )}
+        {project.url && (
+          <Link
+            href={project.url}
+            target='_blank'
+            rel='noopener noreferrer'
+            className='rounded-lg border border-white/20 px-4 py-3 text-white hover:border-teal'
+          >
+            View on GitHub
+          </Link>
+        )}
       </div>
-      <Image
-        src={project.image}
-        alt={project.name}
-        width={project.showSmall ? 270 : 720}
-        height={project.showSmall ? 270 : 720}
-        className='mt-10 rounded-lg border-2 border-blue object-cover p-2 shadow-md shadow-blue'
-      ></Image>
-    </div>
+      <div className='mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10'>
+        {project.image && (
+          <Image
+            src={project.image}
+            unoptimized={project.image.endsWith('.gif')}
+            alt={project.imageAlt || descriptions[slug]?.alt || project.name}
+            width={project.imageWidth}
+            height={project.imageHeight}
+            sizes={
+              project.showSmall ? '270px' : '(min-width: 1024px) 502px, 90vw'
+            }
+            className='mx-auto h-auto rounded-xl'
+          />
+        )}
+        <div className='max-w-[65ch] space-y-5 leading-relaxed'>
+          {hasStack && (
+            <p className='text-sm font-medium text-white'>
+              {firstLine.replaceAll(' ~~ ', ' · ')}
+            </p>
+          )}
+          <PortableText value={hasStack ? blocks.slice(1) : blocks} />
+        </div>
+      </div>
+    </article>
   );
 }

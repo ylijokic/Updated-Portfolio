@@ -1,5 +1,5 @@
 import { defineConfig } from 'sanity';
-import { deskTool } from 'sanity/desk';
+import { structureTool } from 'sanity/structure';
 
 import schemas from '@/sanity/schemas';
 
@@ -9,7 +9,7 @@ const config = defineConfig({
   title: 'My Personal Website',
   apiVersion: '2024-01-06',
   basePath: '/admin',
-  plugins: [deskTool()],
+  plugins: [structureTool()],
   schema: { types: schemas },
 });
 
